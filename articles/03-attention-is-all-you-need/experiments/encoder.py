@@ -28,6 +28,22 @@ class AttentionHead(nn.Module):
         return attn_outputs
 
 
+class MultiHeadAttention(nn.Module):
+    def __init__(self, config):
+        super().__init__()
+        embed_dim = config.hidden_size
+        num_attention_heads = config.num_attention_heads
+        attention_head_dim = embed_dim // num_attention_heads
+        self.heads = nn.ModuleList([AttentionHead(embed_dim, attention_head_dim) for _ in range(num_attention_heads)])
+        self.output_linear = nn.Linear(embed_dim, embed_dim)
+
+    def forward(self, hidden_state):
+        x = torch.cat([h(hidden_state) for h in self.heads], dim=-1)
+        x = self.output_linear(x)
+        return x
+
+
+
 if __name__ == "__main__":
     # device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -50,7 +66,7 @@ if __name__ == "__main__":
     inputs_embeds = token_emb(inputs.input_ids)
     print(f"the input embedding size is: {inputs_embeds.size()}")
 
-    attention_head = AttentionHead(768, 64).to(device)
-    attention_head(inputs_embeds)
+    multi_attention_head = MultiHeadAttention(config).to(device)
+    output = multi_attention_head(inputs_embeds)
 
-    print("this is just for debugging")
+    print(f"the output is: {output} and its size is {output.size()}")
